@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { readJsonBlob } from "./_blob.js";
 
 function escapeHtml(str) {
@@ -31,7 +32,7 @@ function resolveOgImage(src, origin) {
     const normalized = clean.replace(/^\.\//, "/");
     return `${origin}${normalized.startsWith("/") ? "" : "/"}${normalized}`;
   }
-  return `${origin}/assets/images/photos/hero-1.webp`;
+  return `${origin}/assets/images/photos/album-1.webp`;
 }
 
 export async function GET(request) {
@@ -42,11 +43,29 @@ export async function GET(request) {
     const requestedTplId = reqUrl.searchParams.get("tpl");
 
     const store = await readJsonBlob("wedding/store.json").catch(() => null);
+    // Use an absolute URL even when there is no saved configuration yet.
+    html = html.replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image" content="${escapeHtml(resolveOgImage("", origin))}" />`);
     if (store && Array.isArray(store.templates) && store.templates.length > 0) {
       const tpl =
         (requestedTplId && store.templates.find((t) => t.id === requestedTplId)) ||
         store.templates.find((t) => t.id === store.activeTemplateId) ||
         store.templates[0];
+
+      const imageSrc = tpl.photos?.album?.[0]?.src || "";
+      const embeddedImage = /^data:(image\/(?:png|jpe?g|webp|gif|avif));base64,([a-z0-9+/=\s]+)$/i.exec(imageSrc);
+      // Uploaded album photos are stored as data URLs. Serve them over HTTP for link previews.
+      if (reqUrl.searchParams.get("shareImage") === "1") {
+        if (!embeddedImage) return new Response("Image not found", { status: 404 });
+        return new Response(Buffer.from(embeddedImage[2], "base64"), {
+          headers: { "Content-Type": embeddedImage[1], "Cache-Control": "no-store" },
+        });
+      }
+      const ogImage = embeddedImage
+        ? `${origin}/api/render?shareImage=1&tpl=${encodeURIComponent(tpl.id)}&v=${createHash("sha256").update(imageSrc).digest("hex").slice(0, 16)}`
+        : resolveOgImage(imageSrc, origin);
+      html = html.replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${escapeHtml(ogImage)}" />`);
 
       if (tpl && tpl.couple) {
         const groom = tpl.couple.groomShort || "Chú Rể";
@@ -55,7 +74,6 @@ export async function GET(request) {
         const dateText = tpl.couple.introDateText ? `${tpl.couple.introDateText}` : "";
         const venueText = (tpl.venue && (tpl.venue.address || tpl.venue.name)) || "";
         const description = [dateText, venueText].filter(Boolean).join(" • ") || `Trân trọng kính mời dự tiệc cưới ${groom} & ${bride}`;
-        const ogImage = resolveOgImage(tpl.photos && tpl.photos.hero1, origin);
 
         html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
         html = html.replace(
@@ -65,10 +83,6 @@ export async function GET(request) {
         html = html.replace(
           /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
           `<meta property="og:description" content="${escapeHtml(description)}" />`
-        );
-        html = html.replace(
-          /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-          `<meta property="og:image" content="${escapeHtml(ogImage)}" />`
         );
       }
     }
