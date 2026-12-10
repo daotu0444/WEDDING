@@ -30,6 +30,15 @@
     if (el && val !== undefined) el.textContent = val;
   }
 
+  function getQrDownloadName(title) {
+    const name = String(title || "")
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[. ]+$/g, "");
+    return name ? `QR-${name}.png` : "QR.png";
+  }
+
   function applyThemeAndContent(tpl) {
     const t = tpl.theme || {};
     const primary = t.primary || "#00224c";
@@ -338,6 +347,7 @@
     const qrGroomDl = document.getElementById("gift-groom-dl");
     if (qrGroomDl) {
       qrGroomDl.href = tpl.gift.groom.qrSrc;
+      qrGroomDl.download = getQrDownloadName(tpl.gift.groom.title);
       qrGroomDl.style.backgroundColor = hexToRgba(primary, 0.082);
       qrGroomDl.style.color = primary;
     }
@@ -351,6 +361,7 @@
     const qrBrideDl = document.getElementById("gift-bride-dl");
     if (qrBrideDl) {
       qrBrideDl.href = tpl.gift.bride.qrSrc;
+      qrBrideDl.download = getQrDownloadName(tpl.gift.bride.title);
       qrBrideDl.style.backgroundColor = hexToRgba(primary, 0.082);
       qrBrideDl.style.color = primary;
     }
