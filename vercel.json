@@ -1,7 +1,8 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/api/render" },
-    { "source": "/index.html", "destination": "/api/render" }
+  "routes": [
+    { "src": "^/$", "dest": "/api/render" },
+    { "src": "^/index\\.html$", "dest": "/api/render" },
+    { "handle": "filesystem" }
   ],
   "functions": {
     "api/render.js": {
