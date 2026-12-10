@@ -98,6 +98,7 @@
       brideAddress: "Phường Thảo Điền, TP. Thủ Đức, TP. Hồ Chí Minh",
     },
     ceremony: {
+      announcement: "TRÂN TRỌNG BÁO TIN LỄ THÀNH HÔN CỦA CON CHÚNG TÔI",
       venueTitle: "LỄ THÀNH HÔN ĐƯỢC CỬ HÀNH TẠI\nTƯ GIA",
       time: "09:00",
       dayOfWeek: "THỨ BẢY",

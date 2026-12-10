@@ -850,6 +850,7 @@
     setVal("ed-brideMother", c.parents.brideMother);
     setVal("ed-brideAddress", c.parents.brideAddress);
 
+    setVal("ed-cerAnnouncement", c.ceremony.announcement);
     setVal("ed-cerVenueTitle", c.ceremony.venueTitle);
     setVal("ed-cerTime", c.ceremony.time);
     setVal("ed-cerDow", c.ceremony.dayOfWeek);
@@ -1008,6 +1009,7 @@
     };
 
     c.ceremony = {
+      announcement: getVal("ed-cerAnnouncement").trim(),
       venueTitle: getVal("ed-cerVenueTitle"),
       time: getVal("ed-cerTime").trim(),
       dayOfWeek: getVal("ed-cerDow").trim(),

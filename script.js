@@ -135,6 +135,7 @@
     setText("par-bride-addr", tpl.parents.brideAddress);
 
     // Ceremony
+    setText("cer-announcement", tpl.ceremony.announcement);
     setText("cer-groom-full", tpl.couple.groomFull);
     setText("cer-groom-order", tpl.couple.groomOrder);
     setText("cer-bride-full", tpl.couple.brideFull);
