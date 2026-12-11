@@ -137,7 +137,12 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      if (res.status === 404) {
+      // Python's static development server returns 501 for POST requests.
+      const hostname = window.location.hostname;
+      const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1" ||
+        hostname === "[::1]" || /^192\.168\./.test(hostname) ||
+        /^10\./.test(hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+      if (res.status === 404 || (res.status === 501 && isLocalHost)) {
         return { ok: true, localOnly: true };
       }
       const data = await res.json().catch(() => ({}));
@@ -1176,7 +1181,7 @@
     currentAdminMusicMode = mode === "embed" ? "embed" : "file";
     const isEmbed = currentAdminMusicMode === "embed";
 
-    if (musicModeFilePanel) musicModeFilePanel.classList.toggle("hidden", isEmbed);
+    if (musicModeFilePanel) musicModeFilePanel.classList.remove("hidden");
     if (musicModeEmbedPanel) musicModeEmbedPanel.classList.toggle("hidden", !isEmbed);
 
     if (btnMusicModeFile) {
@@ -1209,7 +1214,9 @@
     btnMusicModeEmbed.addEventListener("click", () => setAdminMusicMode("embed"));
   }
 
-  function updateAdminMusicPreview() {
+  let musicPreviewRequest = 0;
+  async function updateAdminMusicPreview() {
+    const request = ++musicPreviewRequest;
     const audioEl = document.getElementById("preview-music-audio");
     if (!audioEl) return;
     const rawSrc = getVal("ed-musicSrc").trim() || window.DEFAULT_TEMPLATE.music.src;
@@ -1224,9 +1231,17 @@
         return;
       }
     }
-    if (audioEl.getAttribute("src") !== rawSrc) {
+    let playableSrc;
+    try {
+      playableSrc = await window.resolveWeddingAudioSource(rawSrc);
+    } catch (error) {
+      if (request === musicPreviewRequest) showToast(error.message, "error");
+      return;
+    }
+    if (request !== musicPreviewRequest) return;
+    if (audioEl.getAttribute("src") !== playableSrc) {
       audioEl.pause();
-      audioEl.src = rawSrc;
+      audioEl.src = playableSrc;
       audioEl.load();
     }
   }
@@ -1313,34 +1328,59 @@
 
   const musicFileInput = document.getElementById("ed-musicFile");
   if (musicFileInput) {
-    musicFileInput.addEventListener("change", (e) => {
+    musicFileInput.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const MAX_BYTES = 2.5 * 1024 * 1024;
+      const MAX_BYTES = 4 * 1024 * 1024;
       if (file.size > MAX_BYTES) {
         showToast(
-          "File nhạc lớn hơn 2.5 MB! Hãy dùng tab Nhúng link / Iframe (YouTube, SoundCloud...) hoặc chép vào thư mục assets/audio/.",
+          "File nhạc lớn hơn 4 MB! Hãy dùng file nhỏ hơn hoặc dán link trực tiếp đến file âm thanh.",
           "error"
         );
         e.target.value = "";
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result !== "string") return;
-        setVal("ed-musicSrc", reader.result);
+      if (!file.size) {
+        showToast("File nhạc đang rỗng.", "error");
+        e.target.value = "";
+        return;
+      }
+      const saveButton = document.getElementById("btn-save-top");
+      musicFileInput.disabled = true;
+      if (saveButton) saveButton.disabled = true;
+      try {
+        let src;
+        if (cloudConnected) {
+          showToast("Đang tải file nhạc lên…");
+          const extension = file.name.split(".").pop().toLowerCase();
+          const fallbackTypes = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", wav: "audio/wav", webm: "audio/webm", flac: "audio/flac" };
+          const type = file.type.startsWith("audio/") ? file.type : fallbackTypes[extension];
+          if (!type) throw new Error("Vui lòng chọn file âm thanh MP3, M4A, AAC, OGG, WAV, WebM hoặc FLAC.");
+          const res = await fetch("/api/music", {
+            method: "POST",
+            headers: { "Content-Type": type, "x-admin-password": adminPassword },
+            body: file,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok || !data.src) throw new Error(data.error || "Tải nhạc thất bại. Vui lòng thử lại.");
+          src = data.src;
+        } else {
+          src = await window.saveLocalWeddingAudio(file);
+        }
+        setVal("ed-musicSrc", src);
         if (!getVal("ed-musicTitle").trim()) {
           setVal("ed-musicTitle", file.name.replace(/\.[^.]+$/, ""));
         }
-        setAdminMusicMode("file");
+        setAdminMusicMode(currentAdminMusicMode);
         updateAdminMusicPreview();
         showToast("Đã tải file nhạc lên. Bấm Lưu thay đổi để áp dụng!");
-      };
-      reader.onerror = () => {
-        showToast("Không thể đọc file nhạc này.", "error");
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
+      } catch (error) {
+        showToast(error.message || "Không thể lưu file nhạc này.", "error");
+      } finally {
+        musicFileInput.disabled = false;
+        if (saveButton) saveButton.disabled = false;
+        e.target.value = "";
+      }
     });
   }
 

@@ -339,6 +339,10 @@
     const title = String(cfg.title || "Nhạc nền").trim();
     const rawEmbed = String(cfg.embedUrl || "").trim();
     const rawSrc = String(cfg.src || DEFAULT_TEMPLATE.music.src).trim();
+    const parsedAudio = parseWeddingMusicEmbed(rawSrc);
+    const backgroundSrc = parsedAudio
+      ? (parsedAudio.provider === "audio" ? parsedAudio.audioSrc : "")
+      : rawSrc;
     const preferEmbed = cfg.sourceType === "embed" || (cfg.sourceType !== "file" && Boolean(rawEmbed));
 
     if (!enabled) {
@@ -351,13 +355,13 @@
         return { enabled: true, mode: "audio", src: parsed.audioSrc, title };
       }
       if (parsed) {
-        return { enabled: true, mode: "embed", embed: parsed, title };
+        return { enabled: true, mode: "embed", embed: parsed, src: backgroundSrc, title };
       }
     }
 
     const parsedFromSrc = parseWeddingMusicEmbed(rawSrc);
     if (parsedFromSrc && parsedFromSrc.provider !== "audio") {
-      return { enabled: true, mode: "embed", embed: parsedFromSrc, title };
+      return { enabled: true, mode: "embed", embed: parsedFromSrc, src: "", title };
     }
 
     if (rawSrc) {

@@ -971,7 +971,6 @@ TƯ GIA</p>
           Thu gọn ✕
         </button>
       </div>
-      <div id="bg-music-embed-host" aria-hidden="true" class="pointer-events-none fixed bottom-4 right-4 h-[200px] w-[200px] overflow-hidden opacity-0"></div>
       <div id="music-widget-frame-wrap" class="overflow-hidden rounded-xl bg-gray-50"></div>
     </div>
     <button
@@ -999,7 +998,7 @@ TƯ GIA</p>
         </div>
       </div>
     </button>
-    <audio id="bg-music" src="" loop preload="none"></audio>
+    <audio id="bg-music" src="" loop preload="none" playsinline webkit-playsinline></audio>
   </div>
 
   <!-- ======================================================================
@@ -1315,6 +1314,7 @@ TƯ GIA</p>
 
   <script src="./defaults.js"></script>
   <script src="./config.js"></script>
+  <script src="./music-storage.js"></script>
   <script src="./script.js"></script>
 </body>
 </html>
