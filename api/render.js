@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { readJsonBlob } from "./_blob.js";
+import "../defaults.js";
+
+const defaultTemplate = globalThis.WEDDING_DEFAULT_TEMPLATE;
 
 function escapeHtml(str) {
   return String(str || "")
@@ -32,7 +35,7 @@ function resolveOgImage(src, origin) {
     const normalized = clean.replace(/^\.\//, "/");
     return `${origin}${normalized.startsWith("/") ? "" : "/"}${normalized}`;
   }
-  return `${origin}/assets/images/photos/album-1.webp`;
+  return new URL(defaultTemplate.photos.album[0].src, origin).href;
 }
 
 export async function GET(request) {
@@ -42,7 +45,11 @@ export async function GET(request) {
     const origin = reqUrl.origin;
     const requestedTplId = reqUrl.searchParams.get("tpl");
 
-    const store = await readJsonBlob("wedding/store.json").catch(() => null);
+    const savedStore = await readJsonBlob("wedding/store.json").catch(() => null);
+    const store = savedStore?.templates?.length ? savedStore : {
+      activeTemplateId: defaultTemplate.id,
+      templates: [defaultTemplate],
+    };
     // Use an absolute URL even when there is no saved configuration yet.
     html = html.replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
       `<meta property="og:image" content="${escapeHtml(resolveOgImage("", origin))}" />`);

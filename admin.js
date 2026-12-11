@@ -813,8 +813,8 @@
   document.getElementById("btn-add-album").addEventListener("click", () => {
     const cur = getEditingTemplate();
     cur.photos.album.push({
-      src: "./assets/images/photos/album-1.webp",
-      aspect: "0.66625 / 1",
+      src: window.DEFAULT_TEMPLATE.photos.album[0].src,
+      aspect: window.DEFAULT_TEMPLATE.photos.album[0].aspect,
     });
     renderAlbumEditor();
   });
@@ -908,17 +908,11 @@
     setVal("ed-hero2", c.photos.hero2);
     document.getElementById("preview-hero-2").src = c.photos.hero2;
 
-    const music = c.music || {
-      enabled: true,
-      sourceType: "file",
-      src: "./assets/audio/mot-doi.mp3",
-      embedUrl: "",
-      title: "Một Đời",
-    };
+    const music = c.music || window.DEFAULT_TEMPLATE.music;
     const musicEnabledEl = document.getElementById("ed-musicEnabled");
     if (musicEnabledEl) musicEnabledEl.checked = music.enabled !== false;
     setVal("ed-musicTitle", music.title || "");
-    setVal("ed-musicSrc", music.src || "./assets/audio/mot-doi.mp3");
+    setVal("ed-musicSrc", music.src || window.DEFAULT_TEMPLATE.music.src);
     setVal("ed-musicEmbedUrl", music.embedUrl || "");
     const initialMode =
       music.sourceType === "embed" || (music.sourceType !== "file" && Boolean((music.embedUrl || "").trim()))
@@ -1029,20 +1023,20 @@
       welcomeTime: getVal("ed-recWelcome").trim(),
       partyStartTime: getVal("ed-recPartyStart").trim(),
       countdownIso: getVal("ed-countdownIso").trim(),
-      calendarYear: Number(getVal("ed-calYear")) || 2026,
-      calendarMonth: Number(getVal("ed-calMonth")) || 12,
-      calendarHighlightDay: Number(getVal("ed-calDay")) || 19,
+      calendarYear: Number(getVal("ed-calYear")) || window.DEFAULT_TEMPLATE.reception.calendarYear,
+      calendarMonth: Number(getVal("ed-calMonth")) || window.DEFAULT_TEMPLATE.reception.calendarMonth,
+      calendarHighlightDay: Number(getVal("ed-calDay")) || window.DEFAULT_TEMPLATE.reception.calendarHighlightDay,
     };
 
     const rawLat = getVal("ed-mapLat").trim();
     const rawLng = getVal("ed-mapLng").trim();
-    const parsedLat = rawLat === "" ? 10.7553 : Number(rawLat);
-    const parsedLng = rawLng === "" ? 106.6904 : Number(rawLng);
+    const parsedLat = rawLat === "" ? window.DEFAULT_TEMPLATE.venue.mapLat : Number(rawLat);
+    const parsedLng = rawLng === "" ? window.DEFAULT_TEMPLATE.venue.mapLng : Number(rawLng);
     c.venue = {
       name: getVal("ed-venueName").trim(),
       address: getVal("ed-venueAddress").trim(),
-      mapLat: Number.isFinite(parsedLat) ? parsedLat : 10.7553,
-      mapLng: Number.isFinite(parsedLng) ? parsedLng : 106.6904,
+      mapLat: Number.isFinite(parsedLat) ? parsedLat : window.DEFAULT_TEMPLATE.venue.mapLat,
+      mapLng: Number.isFinite(parsedLng) ? parsedLng : window.DEFAULT_TEMPLATE.venue.mapLng,
       mapEmbedUrl: getVal("ed-mapEmbedUrl").trim(),
       useCoords: Boolean(document.getElementById("ed-mapUseCoords")?.checked),
     };
@@ -1075,7 +1069,7 @@
       enabled: Boolean(document.getElementById("ed-musicEnabled")?.checked),
       sourceType: currentAdminMusicMode,
       title: getVal("ed-musicTitle").trim(),
-      src: getVal("ed-musicSrc").trim() || "./assets/audio/mot-doi.mp3",
+      src: getVal("ed-musicSrc").trim() || window.DEFAULT_TEMPLATE.music.src,
       embedUrl: getVal("ed-musicEmbedUrl").trim(),
     };
     c.webhookUrl = syncWebhookInput ? syncWebhookInput.value.trim() : "";
@@ -1139,8 +1133,8 @@
     const previewVenue = {
       name: getVal("ed-venueName").trim(),
       address: getVal("ed-venueAddress").trim(),
-      mapLat: rawLat === "" ? 10.7553 : Number(rawLat),
-      mapLng: rawLng === "" ? 106.6904 : Number(rawLng),
+      mapLat: rawLat === "" ? window.DEFAULT_TEMPLATE.venue.mapLat : Number(rawLat),
+      mapLng: rawLng === "" ? window.DEFAULT_TEMPLATE.venue.mapLng : Number(rawLng),
       mapEmbedUrl: getVal("ed-mapEmbedUrl").trim(),
       useCoords: Boolean(document.getElementById("ed-mapUseCoords")?.checked),
     };
@@ -1218,12 +1212,12 @@
   function updateAdminMusicPreview() {
     const audioEl = document.getElementById("preview-music-audio");
     if (!audioEl) return;
-    const rawSrc = getVal("ed-musicSrc").trim() || "./assets/audio/mot-doi.mp3";
+    const rawSrc = getVal("ed-musicSrc").trim() || window.DEFAULT_TEMPLATE.music.src;
     if (typeof window.parseWeddingMusicEmbed === "function") {
       const maybeEmbed = window.parseWeddingMusicEmbed(rawSrc);
       if (maybeEmbed && maybeEmbed.provider !== "audio") {
         setVal("ed-musicEmbedUrl", rawSrc);
-        setVal("ed-musicSrc", "./assets/audio/mot-doi.mp3");
+        setVal("ed-musicSrc", window.DEFAULT_TEMPLATE.music.src);
         setAdminMusicMode("embed");
         updateAdminMusicEmbedPreview();
         showToast(`Đã tự động chuyển sang chế độ Nhúng nhạc (${maybeEmbed.label})!`);
@@ -1354,11 +1348,11 @@
   if (resetMusicBtn) {
     resetMusicBtn.addEventListener("click", () => {
       const enabledEl = document.getElementById("ed-musicEnabled");
-      if (enabledEl) enabledEl.checked = true;
-      setVal("ed-musicTitle", "Một Đời");
-      setVal("ed-musicSrc", "./assets/audio/mot-doi.mp3");
-      setVal("ed-musicEmbedUrl", "");
-      setAdminMusicMode("file");
+      if (enabledEl) enabledEl.checked = window.DEFAULT_TEMPLATE.music.enabled;
+      setVal("ed-musicTitle", window.DEFAULT_TEMPLATE.music.title);
+      setVal("ed-musicSrc", window.DEFAULT_TEMPLATE.music.src);
+      setVal("ed-musicEmbedUrl", window.DEFAULT_TEMPLATE.music.embedUrl);
+      setAdminMusicMode(window.DEFAULT_TEMPLATE.music.sourceType);
       updateAdminMusicPreview();
       updateAdminMusicEmbedPreview();
       showToast("Đã khôi phục nhạc nền mặc định.");

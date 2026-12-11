@@ -168,9 +168,9 @@
     setText("rec-party-start", tpl.reception.partyStartTime);
 
     // Dynamic Calendar Grid
-    const calY = Number(tpl.reception.calendarYear) || 2026;
-    const calM = Math.max(1, Math.min(12, Number(tpl.reception.calendarMonth) || 12));
-    const highlightDay = Number(tpl.reception.calendarHighlightDay) || 19;
+    const calY = Number(tpl.reception.calendarYear) || window.DEFAULT_TEMPLATE.reception.calendarYear;
+    const calM = Math.max(1, Math.min(12, Number(tpl.reception.calendarMonth) || window.DEFAULT_TEMPLATE.reception.calendarMonth));
+    const highlightDay = Number(tpl.reception.calendarHighlightDay) || window.DEFAULT_TEMPLATE.reception.calendarHighlightDay;
     setText("calendar-title", `Tháng ${calM} / ${calY}`);
 
     const calGrid = document.getElementById("calendar-days-grid");
@@ -208,7 +208,8 @@
     // Google Calendar Link
     const gcalLink = document.getElementById("gcal-link");
     if (gcalLink) {
-      const startMs = new Date(tpl.reception.countdownIso || "2026-12-19T18:30:00+07:00").getTime();
+      const configuredStart = new Date(tpl.reception.countdownIso).getTime();
+      const startMs = Number.isNaN(configuredStart) ? new Date(window.DEFAULT_TEMPLATE.reception.countdownIso).getTime() : configuredStart;
       const pad2 = (n) => String(n).padStart(2, "0");
       const toUtcStamp = (ms) => {
         const dt = new Date(ms);
@@ -217,9 +218,7 @@
           `T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`
         );
       };
-      const datesParam = Number.isNaN(startMs)
-        ? "20261219T113000Z/20261219T133000Z"
-        : `${toUtcStamp(startMs)}/${toUtcStamp(startMs + 2 * 60 * 60 * 1000)}`;
+      const datesParam = `${toUtcStamp(startMs)}/${toUtcStamp(startMs + 2 * 60 * 60 * 1000)}`;
       const titleText = `Đám cưới ${tpl.couple.groomFull} & ${tpl.couple.brideFull}`;
       const detailsText = `Tiệc cưới của ${tpl.couple.groomFull} & ${tpl.couple.brideFull} tại ${tpl.venue.address}`;
       gcalLink.href =
@@ -253,7 +252,7 @@
     if (mapIframe) {
       const mapSrc = typeof window.buildWeddingMapEmbedUrl === "function"
         ? window.buildWeddingMapEmbedUrl(tpl.venue)
-        : `https://maps.google.com/maps?q=${encodeURIComponent(tpl.venue.address || tpl.venue.name || "10.7553,106.6904")}&hl=vi&z=16&ie=UTF8&iwloc=&output=embed`;
+        : `https://maps.google.com/maps?q=${encodeURIComponent(tpl.venue.address || tpl.venue.name || `${window.DEFAULT_TEMPLATE.venue.mapLat},${window.DEFAULT_TEMPLATE.venue.mapLng}`)}&hl=vi&z=16&ie=UTF8&iwloc=&output=embed`;
       mapIframe.title = `Bản đồ địa điểm ${tpl.venue.name || tpl.venue.address || "tiệc cưới"}`;
       if (mapIframe.getAttribute("src") !== mapSrc) {
         mapIframe.src = mapSrc;
@@ -263,7 +262,7 @@
     if (dirLink) {
       dirLink.href = typeof window.buildWeddingDirectionsUrl === "function"
         ? window.buildWeddingDirectionsUrl(tpl.venue)
-        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(tpl.venue.address || "10.7553,106.6904")}`;
+        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(tpl.venue.address || `${window.DEFAULT_TEMPLATE.venue.mapLat},${window.DEFAULT_TEMPLATE.venue.mapLng}`)}`;
       dirLink.style.color = hexToRgba(primary, 0.72);
     }
 
@@ -343,7 +342,10 @@
     setText("gift-groom-acc", tpl.gift.groom.account);
     setText("gift-groom-holder", tpl.gift.groom.holder);
     const qrGroomImg = document.getElementById("gift-groom-qr");
-    if (qrGroomImg) qrGroomImg.src = tpl.gift.groom.qrSrc;
+    if (qrGroomImg) {
+      qrGroomImg.src = tpl.gift.groom.qrSrc;
+      qrGroomImg.alt = `QR ${tpl.gift.groom.title}`;
+    }
     const qrGroomDl = document.getElementById("gift-groom-dl");
     if (qrGroomDl) {
       qrGroomDl.href = tpl.gift.groom.qrSrc;
@@ -357,7 +359,10 @@
     setText("gift-bride-acc", tpl.gift.bride.account);
     setText("gift-bride-holder", tpl.gift.bride.holder);
     const qrBrideImg = document.getElementById("gift-bride-qr");
-    if (qrBrideImg) qrBrideImg.src = tpl.gift.bride.qrSrc;
+    if (qrBrideImg) {
+      qrBrideImg.src = tpl.gift.bride.qrSrc;
+      qrBrideImg.alt = `QR ${tpl.gift.bride.title}`;
+    }
     const qrBrideDl = document.getElementById("gift-bride-dl");
     if (qrBrideDl) {
       qrBrideDl.href = tpl.gift.bride.qrSrc;
@@ -407,7 +412,7 @@
   const musicWidgetClose = document.getElementById("music-widget-close");
   const musicWidgetFrameWrap = document.getElementById("music-widget-frame-wrap");
 
-  let resolvedMusic = { enabled: true, mode: "audio", src: "./assets/audio/mot-doi.mp3", title: "Một Đời" };
+  let resolvedMusic = { enabled: true, mode: "audio", src: window.DEFAULT_TEMPLATE.music.src, title: window.DEFAULT_TEMPLATE.music.title };
   let hasMusic = true;
   let isMusicPlaying = false;
   let pendingEmbedPlay = false;
@@ -648,8 +653,8 @@
         : {
             enabled: !tpl || !tpl.music || tpl.music.enabled !== false,
             mode: "audio",
-            src: String((tpl && tpl.music && tpl.music.src) || "./assets/audio/mot-doi.mp3").trim(),
-            title: String((tpl && tpl.music && tpl.music.title) || "Một Đời").trim(),
+            src: String((tpl && tpl.music && tpl.music.src) || window.DEFAULT_TEMPLATE.music.src).trim(),
+            title: String((tpl && tpl.music && tpl.music.title) || window.DEFAULT_TEMPLATE.music.title).trim(),
           };
 
     hasMusic = Boolean(resolvedMusic.enabled && resolvedMusic.mode !== "none");
@@ -1173,7 +1178,7 @@
      ======================================================================== */
   const countdownEl = document.getElementById("countdown-display");
   let WEDDING_TIMESTAMP = new Date(
-    (activeTpl.reception && activeTpl.reception.countdownIso) || "2026-12-19T18:30:00+07:00"
+    (activeTpl.reception && activeTpl.reception.countdownIso) || window.DEFAULT_TEMPLATE.reception.countdownIso
   ).getTime();
 
   function updateCountdown() {
@@ -1580,7 +1585,7 @@
           applyMusicConfig(activeTpl);
 
           const nextTs = new Date(
-            (activeTpl.reception && activeTpl.reception.countdownIso) || "2026-12-19T18:30:00+07:00"
+            (activeTpl.reception && activeTpl.reception.countdownIso) || window.DEFAULT_TEMPLATE.reception.countdownIso
           ).getTime();
           if (!Number.isNaN(nextTs)) {
             WEDDING_TIMESTAMP = nextTs;
