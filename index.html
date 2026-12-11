@@ -956,11 +956,6 @@ TƯ GIA</p>
   <!-- ======================================================================
        FLOATING MUSIC CD PLAYER
        ====================================================================== -->
-  <div
-    id="bg-music-embed-host"
-    aria-hidden="true"
-    class="pointer-events-none fixed bottom-4 right-4 z-0 h-[200px] w-[200px] overflow-hidden opacity-[0.004]"
-  ></div>
   <div id="music-player-wrap" class="fixed bottom-6 right-4 z-40">
     <div
       id="music-widget-popover"
@@ -976,11 +971,14 @@ TƯ GIA</p>
           Thu gọn ✕
         </button>
       </div>
+      <div id="bg-music-embed-host" aria-hidden="true" class="pointer-events-none fixed bottom-4 right-4 h-[200px] w-[200px] overflow-hidden opacity-0"></div>
       <div id="music-widget-frame-wrap" class="overflow-hidden rounded-xl bg-gray-50"></div>
     </div>
     <button
       id="music-btn"
       type="button"
+      aria-controls="music-widget-popover"
+      aria-expanded="false"
       aria-label="Tạm dừng nhạc"
       class="relative w-12 h-12 rounded-full shadow-lg cursor-pointer focus:outline-none transition-all hover:scale-110 active:scale-95 hover:shadow-xl"
     >

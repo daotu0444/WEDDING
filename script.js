@@ -431,11 +431,21 @@
 
   function setWidgetPopoverOpen(open) {
     widgetPopoverOpen = Boolean(open);
+    if (bgMusicEmbedHost) {
+      const hasBackgroundPlayer = resolvedMusic.mode === "embed" && resolvedMusic.embed &&
+        ["youtube", "soundcloud"].includes(resolvedMusic.embed.provider);
+      bgMusicEmbedHost.className = !hasBackgroundPlayer ? "hidden" : widgetPopoverOpen
+        ? "relative h-[200px] w-full overflow-hidden"
+        : "pointer-events-none fixed bottom-4 right-4 h-[200px] w-[200px] overflow-hidden opacity-0";
+      bgMusicEmbedHost.setAttribute("aria-hidden", String(!widgetPopoverOpen));
+    }
     if (!musicWidgetPopover) return;
+    if (musicBtn) musicBtn.setAttribute("aria-expanded", String(widgetPopoverOpen));
     musicWidgetPopover.classList.toggle("pointer-events-none", !widgetPopoverOpen);
     musicWidgetPopover.classList.toggle("invisible", !widgetPopoverOpen);
     musicWidgetPopover.classList.toggle("opacity-0", !widgetPopoverOpen);
     musicWidgetPopover.classList.toggle("translate-y-2", !widgetPopoverOpen);
+    syncMusicUI();
   }
 
   if (musicWidgetClose) {
@@ -540,8 +550,8 @@
       bgMusicEmbedHost.innerHTML = '<div id="yt-bg-player"></div>';
       const playerVars = {
         autoplay: pendingEmbedPlay ? 1 : 0,
-        controls: 0,
-        disablekb: 1,
+        controls: 1,
+        disablekb: 0,
         fs: 0,
         iv_load_policy: 3,
         loop: 1,
@@ -555,8 +565,8 @@
         playerVars.origin = window.location.origin;
       }
       ytPlayer = new window.YT.Player("yt-bg-player", {
-        width: "200",
-        height: "200",
+        width: "100%",
+        height: "100%",
         videoId,
         playerVars,
         events: {
@@ -591,6 +601,11 @@
             pendingEmbedPlay = false;
             syncMusicUI();
           },
+          onAutoplayBlocked: () => {
+            pendingEmbedPlay = false;
+            isMusicPlaying = false;
+            syncMusicUI();
+          },
         },
       });
     });
@@ -605,8 +620,8 @@
 
     const iframe = document.createElement("iframe");
     iframe.src = embedUrl;
-    iframe.width = "200";
-    iframe.height = "200";
+    iframe.width = "100%";
+    iframe.height = "100%";
     iframe.allow = "autoplay; encrypted-media";
     iframe.className = "border-0";
     bgMusicEmbedHost.innerHTML = "";
@@ -658,6 +673,7 @@
           };
 
     hasMusic = Boolean(resolvedMusic.enabled && resolvedMusic.mode !== "none");
+    if (musicWidgetTitle) musicWidgetTitle.textContent = resolvedMusic.title || "Nhạc nền thiệp cưới";
 
     if (!hasMusic) {
       pauseActiveMusic();
@@ -704,12 +720,15 @@
         setupSoundCloudEmbed(emb.embedUrl);
         if (wasActive && scIframe && scReady) tryPlayMusic();
       } else {
-        setupInteractiveWidgetEmbed(emb);
-        if (wasActive) {
-          setWidgetPopoverOpen(true);
-          isMusicPlaying = true;
-          syncMusicUI();
+        destroyYouTubeEmbed();
+        destroySoundCloudEmbed();
+        pendingEmbedPlay = false;
+        isMusicPlaying = false;
+        if (musicWidgetFrameWrap && currentWidgetUrl !== emb.embedUrl) {
+          musicWidgetFrameWrap.innerHTML = "";
+          currentWidgetUrl = "";
         }
+        setWidgetPopoverOpen(false);
       }
     }
 
@@ -723,12 +742,14 @@
 
   function syncMusicUI() {
     if (!musicWrap || !musicBtn) return;
+    const isEmbed = resolvedMusic.mode === "embed";
+    musicBtn.setAttribute("aria-label", isEmbed
+      ? (widgetPopoverOpen ? "Thu gọn trình phát nhạc" : "Mở trình phát nhạc")
+      : (isMusicPlaying ? "Tạm dừng nhạc" : "Phát nhạc"));
     if (isMusicPlaying) {
       musicWrap.classList.remove("music-paused");
-      musicBtn.setAttribute("aria-label", "Tạm dừng nhạc");
     } else {
       musicWrap.classList.add("music-paused");
-      musicBtn.setAttribute("aria-label", "Phát nhạc");
     }
   }
 
@@ -771,10 +792,7 @@
           postSoundCloudCmd("play");
         }
       } else {
-        setupInteractiveWidgetEmbed(emb);
-        setWidgetPopoverOpen(true);
-        isMusicPlaying = true;
-        syncMusicUI();
+        if (widgetPopoverOpen) setupInteractiveWidgetEmbed(emb);
       }
     }
   }
@@ -785,10 +803,10 @@
   if (musicBtn) {
     musicBtn.addEventListener("click", () => {
       if (!hasMusic) return;
-      if (resolvedMusic.mode === "embed" && resolvedMusic.embed && resolvedMusic.embed.interactiveWidget) {
+      if (resolvedMusic.mode === "embed" && resolvedMusic.embed) {
         const nextOpen = !widgetPopoverOpen;
         setWidgetPopoverOpen(nextOpen);
-        isMusicPlaying = nextOpen;
+        if (nextOpen && (resolvedMusic.embed.interactiveWidget || (!isMusicPlaying && !pendingEmbedPlay))) tryPlayMusic();
         syncMusicUI();
         return;
       }
