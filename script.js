@@ -405,6 +405,7 @@
   const introCardWrap = document.getElementById("intro-card-wrap");
   const bgMusic = document.getElementById("bg-music");
   const musicBtn = document.getElementById("music-btn");
+  const musicPlayFallback = document.getElementById("music-play-fallback");
   const musicWrap = document.getElementById("music-player-wrap");
   const musicWidgetPopover = document.getElementById("music-widget-popover");
   const musicWidgetTitle = document.getElementById("music-widget-title");
@@ -417,8 +418,12 @@
   let widgetPopoverOpen = false;
   let resumeMusicAfterVideo = false;
   let musicPlayRequest = 0;
+  let musicPlaybackWanted = false;
+  let musicNeedsGesture = false;
 
   function syncMusicUI() {
+    if (musicPlayFallback) musicPlayFallback.classList.toggle("hidden",
+      !hasMusic || !resolvedMusic.src || !musicPlaybackWanted || !musicNeedsGesture || isMusicPlaying || widgetPopoverOpen);
     if (!musicWrap || !musicBtn) return;
     musicWrap.classList.toggle("music-paused", !isMusicPlaying);
     musicBtn.setAttribute("aria-expanded", String(widgetPopoverOpen));
@@ -431,25 +436,32 @@
     // Only audio files play on invitation opening. A video iframe is never
     // created here: mobile WebViews can force videos into a native player.
     if (!hasMusic || !bgMusic || !resolvedMusic.src || widgetPopoverOpen) return;
+    musicPlaybackWanted = true;
+    musicNeedsGesture = false;
     const request = ++musicPlayRequest;
     try {
       const result = bgMusic.play();
       Promise.resolve(result).then(() => {
         if (request !== musicPlayRequest) return;
         isMusicPlaying = true;
+        musicNeedsGesture = false;
         syncMusicUI();
       }).catch(() => {
         if (request !== musicPlayRequest) return;
         isMusicPlaying = false;
+        musicNeedsGesture = true;
         syncMusicUI();
       });
     } catch (_) {
       isMusicPlaying = false;
+      musicNeedsGesture = true;
       syncMusicUI();
     }
   }
 
   function pauseActiveMusic() {
+    musicPlaybackWanted = false;
+    musicNeedsGesture = false;
     musicPlayRequest++;
     if (bgMusic) bgMusic.pause();
     isMusicPlaying = false;
@@ -496,12 +508,19 @@
   }
 
   let musicConfigRequest = 0;
+  let musicConfigKey = "";
   async function applyMusicConfig(tpl) {
+    const nextMusic = window.resolveWeddingMusic(tpl && tpl.music);
+    const nextKey = JSON.stringify(nextMusic);
+    // Cloud refreshes must not interrupt playback or lose the opening tap's
+    // permission when the saved music has not changed.
+    if (musicConfigKey === nextKey) return;
+    musicConfigKey = nextKey;
     const request = ++musicConfigRequest;
-    const wasActive = isMusicPlaying || resumeMusicAfterVideo;
+    const wasActive = isMusicPlaying || resumeMusicAfterVideo || musicPlaybackWanted;
     setWidgetPopoverOpen(false, false);
     pauseActiveMusic();
-    resolvedMusic = window.resolveWeddingMusic(tpl && tpl.music);
+    resolvedMusic = nextMusic;
     if ((resolvedMusic.src || "").startsWith("local-audio:")) {
       const music = resolvedMusic;
       try {
@@ -529,6 +548,7 @@
   if (bgMusic) {
     bgMusic.addEventListener("playing", () => {
       isMusicPlaying = true;
+      musicNeedsGesture = false;
       syncMusicUI();
     });
     for (const event of ["pause", "ended", "error"]) {
@@ -556,7 +576,19 @@
       }
     });
   }
-  applyMusicConfig(activeTpl);
+  if (musicPlayFallback) {
+    musicPlayFallback.addEventListener("click", (event) => {
+      event.stopPropagation();
+      tryPlayMusic();
+    });
+  }
+  // Retry only after a failed request and another deliberate tap. Pausing
+  // music or opening the video clears this flag.
+  document.addEventListener("click", (event) => {
+    if (event.isTrusted && musicPlaybackWanted && musicNeedsGesture &&
+        !widgetPopoverOpen && !musicWrap?.contains(event.target)) tryPlayMusic();
+  });
+  applyMusicConfig({ music: window.WEDDING_INITIAL_MUSIC || activeTpl.music });
 
   function createBlossoms() {
     if (!blossomsWrap) return;

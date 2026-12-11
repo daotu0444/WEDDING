@@ -60,6 +60,12 @@ export async function GET(request) {
         store.templates[0];
 
       const imageSrc = tpl.photos?.album?.[0]?.src || "";
+      // Supply the saved audio before the first tap, rather than replacing
+      // its source after an asynchronous browser-side configuration fetch.
+      const initialMusic = JSON.stringify(tpl.music || defaultTemplate.music)
+        .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+      html = html.replace('<script src="./script.js"></script>',
+        () => `<script>window.WEDDING_INITIAL_MUSIC=${initialMusic};</script>\n  <script src="./script.js"></script>`);
       const embeddedImage = /^data:(image\/(?:png|jpe?g|webp|gif|avif));base64,([a-z0-9+/=\s]+)$/i.exec(imageSrc);
       // Uploaded album photos are stored as data URLs. Serve them over HTTP for link previews.
       if (reqUrl.searchParams.get("shareImage") === "1") {

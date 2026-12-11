@@ -957,6 +957,7 @@ TƯ GIA</p>
        FLOATING MUSIC CD PLAYER
        ====================================================================== -->
   <div id="music-player-wrap" class="fixed bottom-6 right-4 z-40">
+    <button id="music-play-fallback" type="button" class="hidden absolute right-14 bottom-1 whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#00224c] shadow-lg border border-[#00224c22]" aria-label="Bật nhạc nền">♫ Bật nhạc</button>
     <div
       id="music-widget-popover"
       class="pointer-events-none invisible absolute bottom-14 right-0 w-[290px] sm:w-[320px] translate-y-2 rounded-2xl border border-[#00224c22] bg-white/95 p-2.5 opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200"
@@ -998,7 +999,7 @@ TƯ GIA</p>
         </div>
       </div>
     </button>
-    <audio id="bg-music" src="" loop preload="none" playsinline webkit-playsinline></audio>
+    <audio id="bg-music" src="" loop preload="auto" playsinline webkit-playsinline></audio>
   </div>
 
   <!-- ======================================================================
