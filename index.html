@@ -1313,9 +1313,24 @@ TƯ GIA</p>
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[10000] flex flex-col gap-2 pointer-events-none"></div>
 
+  <dialog id="qr-save-dialog" class="max-w-sm rounded-2xl bg-white p-5 text-[#00224c] shadow-2xl backdrop:bg-black/60" style="width:calc(100% - 2rem)" aria-labelledby="qr-save-title" aria-describedby="qr-save-status">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 id="qr-save-title" class="font-semibold text-base"></h2>
+      <button id="qr-save-close" type="button" autofocus aria-label="Đóng ảnh QR" class="shrink-0 rounded-full px-3 py-2 text-xl">×</button>
+    </div>
+    <img id="qr-save-image" alt="Mã QR" class="mx-auto max-h-[48dvh] w-full object-contain rounded-xl bg-white" style="-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto" />
+    <p id="qr-save-status" role="status" aria-live="polite" class="mt-3 text-sm leading-relaxed text-gray-600"></p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button id="qr-save-share" type="button" hidden class="rounded-full bg-[#00224c] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Lưu / chia sẻ ảnh</button>
+      <a id="qr-save-download" hidden download class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium">Tải ảnh PNG</a>
+      <a id="qr-save-open" hidden target="_blank" rel="noopener noreferrer" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-medium">Mở ảnh riêng</a>
+    </div>
+    <p class="mt-3 text-xs leading-relaxed text-gray-500">Nếu Zalo hoặc Messenger chặn lưu ảnh, hãy dùng menu ⋯ của ứng dụng để mở thiệp bằng Safari hoặc Chrome.</p>
+  </dialog>
   <script src="./defaults.js"></script>
   <script src="./config.js"></script>
   <script src="./music-storage.js"></script>
   <script src="./script.js"></script>
+  <script src="./qr-save.js"></script>
 </body>
 </html>
